@@ -45,13 +45,11 @@ Verified against real ephemeral **PostgreSQL 18** and **Redis** instances (`8/8 
 | `test_07_backup_and_restore_drill_verifies_exact_ledger` | `pg_dump` + `psql` restore into fresh DB verified `accounts=2`, `total_balance_minor=200000` | PASS |
 | `test_08_prometheus_metrics_exposition` | Valid Prometheus counters (`requests`, `transfers`, `cache_events`) and p95 latency gauge | PASS |
 
-### Local Concurrent Load Benchmark (`loadtest/run_local_load.py`)
-Measured against live `uvicorn` + PostgreSQL 18 + Redis (`loadtest/local_load_report.json`):
-- **Workload:** `10` concurrent workers, `300` HTTP requests (`150` ACID transfers + `150` account reads)
-- **Throughput:** `546.48 req/s` (`0.549s` wall time)
-- **Error Rate:** `0 / 300` (`0.0%`)
-- **Latency:** `p50 = 14.03 ms`, `p95 = 25.25 ms`, `p99 = 29.35 ms`, `max = 36.68 ms`
-- **Ledger Conservation:** `expected = 2,000,000`, `final = 2,000,000` (`ledger_conservation_ok: true`)
+### Local Concurrent Load Benchmarks (`loadtest/run_local_load.py`)
+Measured against live local `uvicorn` + PostgreSQL 18 + Redis on Apple M1 8GB (explicitly a **single-node local concurrency benchmark**, not cloud production capacity):
+- **Sustained Run (`loadtest/sustained_local_load_report.json`):** `16` concurrent workers, `2,000` HTTP requests (`1,000` ACID transfers + `1,000` reads), `5.435s` wall time -> **`368.01 req/s`**, **`0 / 2,000` errors (`0.0%`)**, **`p50 = 32.62 ms`**, **`p95 = 84.04 ms`**, **`p99 = 115.71 ms`**, `ledger_conservation_ok: true` (`2,000,000 == 2,000,000`).
+- **Config & IaC Static Validation (`scripts/validate_configs.py`):** Verifies Grafana dashboard JSON (`4` panels), Prometheus scrape/alert metric names, Terraform HCL brace balance & declared variables (`8` vars, `0` missing), k6 script endpoints/thresholds, Docker Compose (`5` services), and CI workflow.
+- **Operations:** See [docs/INCIDENT_RUNBOOK.md](docs/INCIDENT_RUNBOOK.md) for Redis outage degraded-mode, PostgreSQL restore/rollback, and p95 latency playbooks.
 
 ## Quick Start
 

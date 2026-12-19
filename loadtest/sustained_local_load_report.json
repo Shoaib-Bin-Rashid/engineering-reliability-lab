@@ -1,0 +1,21 @@
+{
+  "environment": "local_macos_arm64_m1_8gb",
+  "stack": "FastAPI + uvicorn + PostgreSQL 18 + Redis",
+  "concurrency": 16,
+  "total_requests": 2000,
+  "transfer_requests": 1000,
+  "read_requests": 1000,
+  "error_count": 0,
+  "error_rate": 0.0,
+  "wall_seconds": 5.435,
+  "throughput_rps": 368.01,
+  "latency_ms": {
+    "p50": 32.62,
+    "p95": 84.04,
+    "p99": 115.71,
+    "max": 224.88
+  },
+  "ledger_conservation_ok": true,
+  "expected_total_balance_minor": 2000000,
+  "final_total_balance_minor": 2000000
+}
