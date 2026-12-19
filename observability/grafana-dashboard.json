@@ -1,0 +1,61 @@
+{
+  "title": "Engineering Reliability Lab — Ledger SLOs",
+  "uid": "rellab-ledger-slo",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Requests by Status",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(rellab_requests_total[1m]))",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Transfer Outcomes (Committed / Replay / Overdraft)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (rate(rellab_transfers_total[1m]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Redis Cache Events (Hit / Miss / Error Fallback)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (rate(rellab_cache_events_total[1m]))",
+          "legendFormat": "cache {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Rolling p95 & Average Request Latency (seconds)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "rellab_request_duration_p95_seconds",
+          "legendFormat": "p95_seconds"
+        },
+        {
+          "expr": "rate(rellab_request_duration_seconds_sum[1m]) / clamp_min(rate(rellab_request_duration_seconds_count[1m]), 1)",
+          "legendFormat": "avg_seconds"
+        }
+      ]
+    }
+  ]
+}

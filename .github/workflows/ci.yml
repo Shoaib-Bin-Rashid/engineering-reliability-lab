@@ -1,0 +1,59 @@
+name: Reliability Lab CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  e2e-reliability:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rellab
+          POSTGRES_PASSWORD: rellab_ci_password
+          POSTGRES_DB: rellab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL client tools and Python dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client redis-server
+          pip install -r requirements.txt
+
+      - name: Run full reliability, chaos, and backup/restore test suite
+        env:
+          PYTHONPATH: src
+          RELLAB_CI_POSTGRES_DSN: postgresql://rellab:rellab_ci_password@127.0.0.1:5432/rellab
+          RELLAB_CI_REDIS_URL: redis://127.0.0.1:6379/0
+        run: pytest -v tests/test_reliability_e2e.py
+
+      - name: Verify backup and restore drill script
+        env:
+          RELLAB_DATABASE_DSN: postgresql://rellab:rellab_ci_password@127.0.0.1:5432/rellab
+        run: bash scripts/backup_restore_verify.sh

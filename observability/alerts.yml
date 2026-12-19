@@ -1,0 +1,29 @@
+groups:
+  - name: rellab_slo_alerts
+    rules:
+      - alert: RellabHigh5xxRate
+        expr: |
+          sum(rate(rellab_requests_total{status=~"5.."}[1m]))
+          /
+          clamp_min(sum(rate(rellab_requests_total[1m])), 1) > 0.01
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FastAPI 5xx error ratio exceeded 1%"
+
+      - alert: RellabCacheErrorBurst
+        expr: increase(rellab_cache_events_total{outcome="fallback_error"}[2m]) > 5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis cache fallback errors detected; service running in degraded DB-direct mode"
+
+      - alert: RellabHighTransferLatencyP95
+        expr: rellab_request_duration_p95_seconds > 0.100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Request p95 latency exceeded 100 ms SLO"
