@@ -25,6 +25,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# A plain-SQL dump carries settings of the pg_dump major version that wrote it
+# (pg_dump 17+ emits "SET transaction_timeout", which PostgreSQL 16 rejects), and
+# pg_dump refuses to dump a server newer than itself. Require matching majors so
+# a mismatch is reported here instead of as a failed restore.
+SERVER_MAJOR="$(( $("$PSQL_BIN" "$DSN" -tA -c "SHOW server_version_num;") / 10000 ))"
+DUMP_MAJOR="$("$PG_DUMP_BIN" --version | awk '{print $3}' | sed -E 's/[^0-9].*//')"
+if [[ "$DUMP_MAJOR" != "$SERVER_MAJOR" ]]; then
+  echo "ERROR: pg_dump major version ${DUMP_MAJOR} does not match PostgreSQL server major version ${SERVER_MAJOR}; use a pg_dump from the server's major version" >&2
+  exit 4
+fi
+
 SRC_SUM="$("$PSQL_BIN" "$DSN" -tA -c "SELECT COALESCE(SUM(balance_minor), 0) FROM accounts;")"
 SRC_ACCTS="$("$PSQL_BIN" "$DSN" -tA -c "SELECT COUNT(*) FROM accounts;")"
 SRC_XFER="$("$PSQL_BIN" "$DSN" -tA -c "SELECT COUNT(*) FROM transfers;")"

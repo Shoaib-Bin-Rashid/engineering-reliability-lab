@@ -342,8 +342,8 @@ def test_07_backup_and_restore_drill_verifies_exact_ledger(pg_dsn: str) -> None:
         env=env,
         capture_output=True,
         text=True,
-        check=True,
     )
+    assert proc.returncode == 0, f"backup/restore drill exited {proc.returncode}: {proc.stderr}"
     assert "BACKUP_RESTORE_OK" in proc.stdout
     assert "accounts=2" in proc.stdout
     assert "total_balance_minor=200000" in proc.stdout
