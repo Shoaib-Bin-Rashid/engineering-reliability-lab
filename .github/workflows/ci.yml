@@ -60,3 +60,6 @@ jobs:
         env:
           RELLAB_DATABASE_DSN: postgresql://rellab:rellab_ci_password@127.0.0.1:5432/rellab
         run: bash scripts/backup_restore_verify.sh
+
+      - name: Validate observability, Terraform, k6, Compose and CI config files
+        run: python scripts/validate_configs.py
