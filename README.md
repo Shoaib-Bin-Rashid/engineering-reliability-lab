@@ -47,7 +47,13 @@ Verified against real ephemeral **PostgreSQL 18** and **Redis** instances (`8/8 
 
 ### Local Concurrent Load Benchmarks (`loadtest/run_local_load.py`)
 Measured against live local `uvicorn` + PostgreSQL 18 + Redis on Apple M1 8GB (explicitly a **single-node local concurrency benchmark**, not cloud production capacity):
-- **Sustained Run (`loadtest/sustained_local_load_report.json`):** `16` concurrent workers, `2,000` HTTP requests (`1,000` ACID transfers + `1,000` reads), `5.435s` wall time -> **`368.01 req/s`**, **`0 / 2,000` errors (`0.0%`)**, **`p50 = 32.62 ms`**, **`p95 = 84.04 ms`**, **`p99 = 115.71 ms`**, `ledger_conservation_ok: true` (`2,000,000 == 2,000,000`).
+
+| Run | Report file | Workers | Requests | Throughput | p95 | Errors |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| Short | `loadtest/local_load_report.json` | 10 | 300 | 546.48 req/s | 25.25 ms | 0 |
+| Sustained (the one quoted elsewhere) | `loadtest/sustained_local_load_report.json` | 16 | 2,000 | 368.01 req/s | 84.04 ms | 0 |
+
+- **Sustained run in detail:** `16` concurrent workers, `2,000` HTTP requests (`1,000` ACID transfers + `1,000` reads), `5.435s` wall time -> **`368.01 req/s`**, **`0 / 2,000` errors (`0.0%`)**, **`p50 = 32.62 ms`**, **`p95 = 84.04 ms`**, **`p99 = 115.71 ms`**, `ledger_conservation_ok: true` (`2,000,000 == 2,000,000`).
 - **Config & IaC Static Validation (`scripts/validate_configs.py`):** Verifies Grafana dashboard JSON (`4` panels), Prometheus scrape/alert metric names, Terraform HCL brace balance & declared variables (`8` vars, `0` missing), k6 script endpoints/thresholds, Docker Compose (`5` services), and CI workflow.
 - **Operations:** See [docs/INCIDENT_RUNBOOK.md](docs/INCIDENT_RUNBOOK.md) for Redis outage degraded-mode, PostgreSQL restore/rollback, and p95 latency playbooks.
 
