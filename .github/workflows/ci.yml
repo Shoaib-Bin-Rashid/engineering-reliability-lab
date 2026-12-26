@@ -10,7 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        # Major version must match the pg_dump/psql client installed below.
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: rellab
           POSTGRES_PASSWORD: rellab_ci_password
@@ -43,8 +44,10 @@ jobs:
 
       - name: Install PostgreSQL client tools and Python dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client redis-server
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client-18 redis-server
           pip install -r requirements.txt
+          pg_dump --version
+          psql --version
 
       - name: Run full reliability, chaos, and backup/restore test suite
         env:
@@ -57,3 +60,6 @@ jobs:
         env:
           RELLAB_DATABASE_DSN: postgresql://rellab:rellab_ci_password@127.0.0.1:5432/rellab
         run: bash scripts/backup_restore_verify.sh
+
+      - name: Validate observability, Terraform, k6, Compose and CI config files
+        run: python scripts/validate_configs.py

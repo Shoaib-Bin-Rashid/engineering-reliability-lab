@@ -29,12 +29,17 @@ Client / Load Runner
 4. **Automated Backup & Restore Drill (`scripts/backup_restore_verify.sh`):** Dumps the live ledger with `pg_dump`, restores into a fresh temporary PostgreSQL database with `psql`, and asserts exact parity for account count, transfer count, and `SUM(balance_minor)`.
 5. **Observability & CI/CD:** Exposes Prometheus `/metrics`, ships alert rules (`observability/alerts.yml`), Grafana dashboard JSON (`observability/grafana-dashboard.json`), k6 script (`loadtest/k6_transfers.js`), Docker Compose stack, and GitHub Actions CI with PostgreSQL + Redis service containers.
 
-## Empirically Verified Results (Local macOS arm64 M1 8GB)
+## Verified Results
 
-### End-to-End Reliability & Chaos Suite (`pytest -v tests/test_reliability_e2e.py`)
-Verified against real ephemeral **PostgreSQL 18** and **Redis** instances (`8/8 passed in 2.10s`):
+### End-to-End Reliability & Chaos Suite (GitHub Actions)
 
-| Test Case | Verified Behavior | Status |
+[![Reliability Lab CI](https://github.com/Shoaib-Bin-Rashid/engineering-reliability-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shoaib-Bin-Rashid/engineering-reliability-lab/actions/workflows/ci.yml)
+
+The `Reliability Lab CI` workflow runs `pytest -v tests/test_reliability_e2e.py` on every push to `main` and on every pull request. The CI log reports **`8 passed`** and no failures. The badge shows the latest run on `main`.
+
+CI environment: a PostgreSQL 18 service container with a PostgreSQL 18 `pg_dump`/`psql` client on the runner, and an ephemeral `redis-server` process that the test fixture starts so the chaos test can stop and restart it.
+
+| Test Case | Verified Behavior | CI Status |
 |---|---|---|
 | `test_01_healthz_up` | `GET /healthz` returns `200 {"status": "ok", "postgres": "up", "redis": "up"}` | PASS |
 | `test_02_cache_hit_miss_and_transfer_invalidation` | Cache hit after create, invalidation on transfer, fresh miss then repopulated hit | PASS |
@@ -45,11 +50,30 @@ Verified against real ephemeral **PostgreSQL 18** and **Redis** instances (`8/8 
 | `test_07_backup_and_restore_drill_verifies_exact_ledger` | `pg_dump` + `psql` restore into fresh DB verified `accounts=2`, `total_balance_minor=200000` | PASS |
 | `test_08_prometheus_metrics_exposition` | Valid Prometheus counters (`requests`, `transfers`, `cache_events`) and p95 latency gauge | PASS |
 
-### Local Concurrent Load Benchmarks (`loadtest/run_local_load.py`)
-Measured against live local `uvicorn` + PostgreSQL 18 + Redis on Apple M1 8GB (explicitly a **single-node local concurrency benchmark**, not cloud production capacity):
-- **Sustained Run (`loadtest/sustained_local_load_report.json`):** `16` concurrent workers, `2,000` HTTP requests (`1,000` ACID transfers + `1,000` reads), `5.435s` wall time -> **`368.01 req/s`**, **`0 / 2,000` errors (`0.0%`)**, **`p50 = 32.62 ms`**, **`p95 = 84.04 ms`**, **`p99 = 115.71 ms`**, `ledger_conservation_ok: true` (`2,000,000 == 2,000,000`).
-- **Config & IaC Static Validation (`scripts/validate_configs.py`):** Verifies Grafana dashboard JSON (`4` panels), Prometheus scrape/alert metric names, Terraform HCL brace balance & declared variables (`8` vars, `0` missing), k6 script endpoints/thresholds, Docker Compose (`5` services), and CI workflow.
-- **Operations:** See [docs/INCIDENT_RUNBOOK.md](docs/INCIDENT_RUNBOOK.md) for Redis outage degraded-mode, PostgreSQL restore/rollback, and p95 latency playbooks.
+The workflow then runs `scripts/backup_restore_verify.sh` once more as its own step and `scripts/validate_configs.py`.
+
+The backup and restore drill needs `pg_dump` and the PostgreSQL server to be the same major version. The script checks this first and exits with status 4 and a clear message if they differ.
+
+### Local Load Test (`loadtest/run_local_load.py`)
+
+One local run of 2,000 requests on an M1 laptop: 0 errors, p95 84 ms; not production load. Source: [`loadtest/sustained_local_load_report.json`](loadtest/sustained_local_load_report.json).
+
+The repository holds two reports from the same laptop (single node: `uvicorn` + PostgreSQL 18 + Redis, as recorded in each file). Every number below is copied from the named JSON file:
+
+| Run | Report file | Workers | Requests | Throughput | p50 | p95 | p99 | Errors |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Short | [`loadtest/local_load_report.json`](loadtest/local_load_report.json) | 10 | 300 | 546.48 req/s | 14.03 ms | 25.25 ms | 29.35 ms | 0 |
+| Sustained | [`loadtest/sustained_local_load_report.json`](loadtest/sustained_local_load_report.json) | 16 | 2,000 | 368.01 req/s | 32.62 ms | 84.04 ms | 115.71 ms | 0 |
+
+Both files record `ledger_conservation_ok: true` (`2,000,000 == 2,000,000`). These are single runs on one machine. They are not a capacity claim.
+
+### Static Config Validation (`scripts/validate_configs.py`)
+
+A text-level check that runs in CI: the Grafana dashboard JSON parses and has `4` panels, the alert rules name the metrics the service emits, the Terraform files have balanced braces and every `var.*` used in `main.tf` is declared, the k6 script has its endpoints and threshold, Docker Compose declares `5` services, and the CI workflow runs the suite and the drill. It does not run `terraform validate` or start the Compose stack.
+
+### Operations
+
+See [docs/INCIDENT_RUNBOOK.md](docs/INCIDENT_RUNBOOK.md) for Redis outage degraded-mode, PostgreSQL restore/rollback, and p95 latency playbooks.
 
 ## Quick Start
 
